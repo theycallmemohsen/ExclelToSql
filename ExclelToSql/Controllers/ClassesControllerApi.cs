@@ -1,4 +1,5 @@
 ﻿using ExclelToSql.Data;
+using ExclelToSql.Data.Filters;
 using ExclelToSql.Models;
 using ExclelToSql.Models.DTO;
 using Microsoft.AspNetCore.Mvc;
@@ -17,6 +18,9 @@ namespace ExclelToSql.Controllers
             _context = context;
         }
         public record PagedResult<T>(List<T> Data, int TotalCount, int Page, int PageSize);
+        //
+
+        //
 
         // GET: api/ClassesApi
 

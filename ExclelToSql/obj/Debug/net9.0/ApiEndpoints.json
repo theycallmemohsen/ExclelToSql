@@ -78,6 +78,22 @@
   },
   {
     "ContainingType": "ExclelToSql.Controllers.ClassesApiController",
+    "Method": "DeleteClass",
+    "RelativePath": "api/ClassesApi/{id}",
+    "HttpMethod": "DELETE",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "id",
+        "Type": "System.Int32",
+        "IsRequired": true
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "ExclelToSql.Controllers.ClassesApiController",
     "Method": "GetById",
     "RelativePath": "api/ClassesApi/{id}",
     "HttpMethod": "GET",
@@ -113,6 +129,22 @@
       {
         "Name": "request",
         "Type": "ExclelToSql.Models.DTO.ClassChangeRequest",
+        "IsRequired": true
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "ExclelToSql.Controllers.ClassesApiController",
+    "Method": "DeleteTeacherClasses",
+    "RelativePath": "api/ClassesApi/Teacher/{personalCode}",
+    "HttpMethod": "DELETE",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "personalCode",
+        "Type": "System.String",
         "IsRequired": true
       }
     ],
@@ -234,6 +266,16 @@
         "IsRequired": true
       }
     ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "ExclelToSql.Controllers.OtherTeachersApi",
+    "Method": "GetAll",
+    "RelativePath": "api/OtherTeachersApi",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [],
     "ReturnTypes": []
   },
   {

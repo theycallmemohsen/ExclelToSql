@@ -14,7 +14,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("ExclelToSql")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Release")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+e056bdb3bf3ba2863a4d1e7ea4cbbf0669dd100d")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+3c6da96768d1ee39cb163f7952e448882025b0cc")]
 [assembly: System.Reflection.AssemblyProductAttribute("ExclelToSql")]
 [assembly: System.Reflection.AssemblyTitleAttribute("ExclelToSql")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

@@ -414,11 +414,11 @@ namespace ExclelToSql.Controllers
             return result.Data.Count == 0 ? NotFound() : Ok(result.Data[0]);
         }
 
-        //To search: GET /api/TeachersApi? search = محمد & page = 1 & pageSize = 50
+        //To search: GET /api/TeachersApi?search=محمد&page=1&pageSize=50
 
-        //To go to page 2: GET /api/TeachersApi? page = 2 & pageSize = 50
+        //To go to page 2: GET /api/TeachersApi?page=2&pageSize=50
 
-        //To combine: GET /api/TeachersApi? search = محمد & expand = fee & page = 2 & pageSize = 5
+        //To combine: GET /api/TeachersApi?search=محمد&expand=fee&page=2&pageSize=5
 
 
         [HttpPatch("{personalCode}")]
