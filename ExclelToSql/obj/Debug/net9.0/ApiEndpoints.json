@@ -47,6 +47,22 @@
   },
   {
     "ContainingType": "ExclelToSql.Controllers.ClassesApiController",
+    "Method": "Create",
+    "RelativePath": "api/ClassesApi",
+    "HttpMethod": "POST",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "request",
+        "Type": "ExclelToSql.Models.DTO.CreateClassesBatchRequest",
+        "IsRequired": true
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "ExclelToSql.Controllers.ClassesApiController",
     "Method": "GetAll",
     "RelativePath": "api/ClassesApi",
     "HttpMethod": "GET",
@@ -292,6 +308,16 @@
     "ContainingType": "ExclelToSql.Controllers.SectionApiController",
     "Method": "GetAll",
     "RelativePath": "api/SectionApi",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "ExclelToSql.Controllers.SemestersApiController",
+    "Method": "GetAll",
+    "RelativePath": "api/SemestersApi",
     "HttpMethod": "GET",
     "IsController": true,
     "Order": 0,

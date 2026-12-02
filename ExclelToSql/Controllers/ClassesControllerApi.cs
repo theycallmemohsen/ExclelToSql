@@ -19,7 +19,189 @@ namespace ExclelToSql.Controllers
         }
         public record PagedResult<T>(List<T> Data, int TotalCount, int Page, int PageSize);
         //
+        // DELETE: api/ClassesApi/{id}
+        [HttpDelete("{id:int}")]
+        [SessionAuthorize]
+        public async Task<IActionResult> DeleteClass(int id)
+        {
+            try
+            {
+                var classRecord = await _context.Classes
+                    .FirstOrDefaultAsync(c => c.Id == id);
 
+                if (classRecord == null)
+                    return NotFound(new { message = "Class not found." });
+
+                _context.Classes.Remove(classRecord);
+                await _context.SaveChangesAsync();
+
+                return Ok(new
+                {
+                    message = "Class deleted successfully.",
+                    id = classRecord.Id
+                });
+            }
+            catch (DbUpdateException)
+            {
+                return Conflict(new
+                {
+                    message = "The class could not be deleted because of a database constraint or update error."
+                });
+            }
+            catch (Exception)
+            {
+                return StatusCode(StatusCodes.Status500InternalServerError, new
+                {
+                    message = "An error occurred while deleting the class."
+                });
+            }
+        }
+
+        // DELETE: api/ClassesApi/Teacher/{personalCode}
+        [HttpDelete("Teacher/{personalCode}")]
+        [SessionAuthorize]
+        public async Task<IActionResult> DeleteTeacherClasses(string personalCode)
+        {
+            try
+            {
+                await using var transaction = await _context.Database.BeginTransactionAsync();
+
+                var teacherExists = await _context.Teachers
+                    .AnyAsync(t => t.PersonalCode == personalCode);
+
+                if (!teacherExists)
+                    return NotFound(new { message = "Teacher not found." });
+
+                var classRecords = await _context.Classes
+                    .Where(c => c.TeacherId == personalCode)
+                    .ToListAsync();
+
+                _context.Classes.RemoveRange(classRecords);
+                await _context.SaveChangesAsync();
+                await transaction.CommitAsync();
+
+                return Ok(new { deletedCount = classRecords.Count });
+            }
+            catch (DbUpdateException)
+            {
+                return Conflict(new
+                {
+                    message = "The teacher's classes could not be deleted because of a database constraint or update error."
+                });
+            }
+            catch (Exception)
+            {
+                return StatusCode(StatusCodes.Status500InternalServerError, new
+                {
+                    message = "An error occurred while deleting the teacher's classes."
+                });
+            }
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> Create([FromBody] CreateClassesBatchRequest request)
+        {
+            if (request.Classes == null || request.Classes.Count == 0)
+                return BadRequest(new { message = "At least one class is required." });
+
+            if (request.Classes.Any(item => item is null))
+                return BadRequest(new { message = "Class entries cannot be null." });
+
+            await using var transaction = await _context.Database.BeginTransactionAsync();
+            try
+            {
+                var teacher = await _context.Teachers
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(t => t.PersonalCode == request.TeacherId);
+
+                if (teacher == null)
+                    return NotFound(new { message = "Teacher not found." });
+
+                if (!teacher.SemesterCode.HasValue)
+                    return Conflict(new { message = "The teacher does not have an assigned semester." });
+
+                var courseIds = request.Classes.Select(c => c.CourseId).Distinct().ToArray();
+                var groupCodes = request.Classes.Select(c => c.GroupCode).Distinct().ToArray();
+                var sectionIds = request.Classes.Select(c => c.Section).Distinct().ToArray();
+
+                var existingCourseIds = (await _context.Courses.AsNoTracking()
+                    .Where(c => courseIds.Contains(c.CourseId))
+                    .Select(c => c.CourseId)
+                    .ToListAsync()).ToHashSet();
+                var existingGroupCodes = (await _context.EducationalGroups.AsNoTracking()
+                    .Where(g => groupCodes.Contains(g.Id))
+                    .Select(g => g.Id)
+                    .ToListAsync()).ToHashSet();
+                var existingSectionIds = (await _context.Sections.AsNoTracking()
+                    .Where(s => sectionIds.Contains(s.Id))
+                    .Select(s => s.Id)
+                    .ToListAsync()).ToHashSet();
+
+                var invalidReferences = request.Classes
+                    .Select((item, index) => new
+                    {
+                        index,
+                        courseId = existingCourseIds.Contains(item.CourseId) ? (int?)null : item.CourseId,
+                        groupCode = existingGroupCodes.Contains(item.GroupCode) ? (int?)null : item.GroupCode,
+                        section = existingSectionIds.Contains(item.Section) ? (int?)null : item.Section
+                    })
+                    .Where(item => item.courseId.HasValue || item.groupCode.HasValue || item.section.HasValue)
+                    .ToList();
+
+                if (invalidReferences.Count > 0)
+                    return NotFound(new
+                    {
+                        message = "One or more class entries reference records that do not exist.",
+                        errors = invalidReferences
+                    });
+
+                var creationDate = DateOnly.FromDateTime(DateTime.Today);
+                var classRecords = request.Classes.Select(item => new Class
+                {
+                    TeacherId = teacher.PersonalCode,
+                    CourseId = item.CourseId,
+                    GroupCode = item.GroupCode,
+                    Section = item.Section,
+                    StudentsCount = item.StudentsCount!.Value,
+                    SessionsCount = item.SessionsCount!.Value,
+                    MakeUpSessions = item.MakeUpSessions ?? 0,
+                    Compensation = item.Compensation,
+                    SemesterCode = teacher.SemesterCode,
+                    NationalCode = teacher.NationalCode,
+                    FirstName = teacher.FirstName,
+                    LastName = teacher.LastName,
+                    CreationDate = creationDate
+                }).ToList();
+
+                _context.Classes.AddRange(classRecords);
+                await _context.SaveChangesAsync();
+                await transaction.CommitAsync();
+
+                return StatusCode(StatusCodes.Status201Created, new
+                {
+                    message = "Classes created successfully.",
+                    teacherId = teacher.PersonalCode,
+                    classIds = classRecords.Select(c => c.Id).ToArray(),
+                    classes = classRecords.Select(c => new
+                    {
+                        id = c.Id,
+                        courseId = c.CourseId,
+                        groupCode = c.GroupCode,
+                        section = c.Section,
+                        studentsCount = c.StudentsCount,
+                        sessionsCount = c.SessionsCount,
+                        semesterCode = c.SemesterCode,
+                        makeUpSessions = c.MakeUpSessions,
+                        compensation = c.Compensation
+                    })
+                });
+            }
+            catch
+            {
+                await transaction.RollbackAsync();
+                throw;
+            }
+        }
         //
 
         // GET: api/ClassesApi

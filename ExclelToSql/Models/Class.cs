@@ -48,6 +48,8 @@ public partial class Class
     [StringLength(50)]
     public string? LastName { get; set; }
 
+    public bool? Compensation { get; set; }
+
     [ForeignKey("CourseId")]
     [InverseProperty("Classes")]
     public virtual Course? Course { get; set; }

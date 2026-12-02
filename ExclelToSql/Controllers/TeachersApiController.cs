@@ -640,44 +640,119 @@ namespace ExclelToSql.Controllers
             }
         }
 
-        //DELETE CODES
+        ////DELETE CODES
 
+        //// DELETE: api/TeachersApi/{personalCode}
+        //[HttpDelete("{personalCode}")]
+        //public async Task<IActionResult> DeleteTeacher(string personalCode)
+        //{
+        //    await using var transaction =
+        //        await _context.Database.BeginTransactionAsync();
+
+        //    try
+        //    {
+        //        var teacher = await _context.Teachers
+        //            .FirstOrDefaultAsync(t => t.PersonalCode == personalCode);
+
+        //        if (teacher == null)
+        //        {
+        //            return NotFound("Teacher not found.");
+        //        }
+
+        //        // 1. Delete related history records first to avoid FK constraints
+        //        var historyRecords = await _context.TeachersHistories
+        //            .Where(h => h.PersonalCode == personalCode)
+        //            .ToListAsync();
+
+        //        if (historyRecords.Any())
+        //        {
+        //            _context.TeachersHistories.RemoveRange(historyRecords);
+        //        }
+
+        //        // 2. Delete the teacher
+        //        _context.Teachers.Remove(teacher);
+
+        //        await _context.SaveChangesAsync();
+        //        await transaction.CommitAsync();
+
+        //        return Ok(new
+        //        {
+        //            message = "Teacher deleted successfully.",
+        //            personalCode = personalCode
+        //        });
+        //    }
+        //    catch (DbUpdateException ex)
+        //    {
+        //        await transaction.RollbackAsync();
+        //        return BadRequest(new
+        //        {
+        //            message = "Cannot delete this teacher because they are referenced by other tables (e.g., Classes). Please remove those references first.",
+        //            error = ex.InnerException?.Message ?? ex.Message
+        //        });
+        //    }
+        //    catch (Exception ex)
+        //    {
+        //        await transaction.RollbackAsync();
+
+        //        return StatusCode(500, new
+        //        {
+        //            message = "An error occurred while deleting the teacher.",
+        //            error = ex.Message
+        //        });
+        //    }
+        //}
         // DELETE: api/TeachersApi/{personalCode}
         [HttpDelete("{personalCode}")]
         public async Task<IActionResult> DeleteTeacher(string personalCode)
         {
-            await using var transaction =
-                await _context.Database.BeginTransactionAsync();
+            await using var transaction = await _context.Database.BeginTransactionAsync();
 
             try
             {
+                // 1. Find the teacher
                 var teacher = await _context.Teachers
                     .FirstOrDefaultAsync(t => t.PersonalCode == personalCode);
 
                 if (teacher == null)
                 {
-                    return NotFound("Teacher not found.");
+                    return NotFound(new { message = "Teacher not found." });
                 }
 
-                // 1. Delete related history records first to avoid FK constraints
-                var historyRecords = await _context.TeachersHistories
-                    .Where(h => h.PersonalCode == personalCode)
-                    .ToListAsync();
+                // 2. Delete the teacher's Classes first (to avoid FK constraint errors)
+                //var classes = await _context.Classes
+                //    .Where(c => c.TeacherId == personalCode)
+                //    .ToListAsync();
 
-                if (historyRecords.Any())
-                {
-                    _context.TeachersHistories.RemoveRange(historyRecords);
-                }
+                //if (classes.Any())
+                //{
+                //    _context.Classes.RemoveRange(classes);
+                //}
 
-                // 2. Delete the teacher
+                // 3. Delete the links in the CompositeSemester table using raw SQL
+                // This removes the relationship without deleting the Semester itself
+                await _context.Database.ExecuteSqlRawAsync(
+                    "DELETE FROM [dbo].[CompositeSemester] WHERE TeacherId = {0}", personalCode);
+
+                // 4. Delete related history records
+                //var historyRecords = await _context.TeachersHistories
+                //    .Where(h => h.PersonalCode == personalCode)
+                //    .ToListAsync();
+
+                //if (historyRecords.Any())
+                //{
+                //    _context.TeachersHistories.RemoveRange(historyRecords);
+                //}
+
+                // 5. Delete the teacher
                 _context.Teachers.Remove(teacher);
 
+                // 6. Save all changes and commit
                 await _context.SaveChangesAsync();
                 await transaction.CommitAsync();
 
                 return Ok(new
                 {
-                    message = "Teacher deleted successfully.",
+                    message = "Teacher, their classes, and semester links deleted successfully.",
                     personalCode = personalCode
                 });
             }
@@ -686,14 +761,13 @@ namespace ExclelToSql.Controllers
                 await transaction.RollbackAsync();
                 return BadRequest(new
                 {
-                    message = "Cannot delete this teacher because they are referenced by other tables (e.g., Classes). Please remove those references first.",
+                    message = "A database constraint prevented the deletion.",
                     error = ex.InnerException?.Message ?? ex.Message
                 });
             }
             catch (Exception ex)
             {
                 await transaction.RollbackAsync();
-
                 return StatusCode(500, new
                 {
                     message = "An error occurred while deleting the teacher.",

@@ -33,4 +33,6 @@ public partial class ClassesHistory
 
     [StringLength(50)]
     public string? EditorName { get; set; }
+
+    public bool? Compensation { get; set; }
 }
